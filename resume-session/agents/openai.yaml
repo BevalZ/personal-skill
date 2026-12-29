@@ -1,0 +1,4 @@
+interface:
+  display_name: "接续上次会话"
+  short_description: "按当前目录找回上次 Codex 会话的目标、改动和验证进度，接着完成任务"
+  default_prompt: "用 $resume-session 找回当前目录上次会话的进度，核对现场后接着做。"
