@@ -1,0 +1,4 @@
+interface:
+  display_name: "动态排版论点短片"
+  short_description: "把论点做成点击推进的变形动画演示：拆掉无聊幻灯片，数据变物理尺度，空白页收束"
+  default_prompt: "用 $kinetic-slide-essay 把这个论点做成点击推进的动态排版短片，先出分镜表再写单文件 HTML。"

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinetic Slide Essay</title>
+<style>
+  html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:system-ui,sans-serif}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #slide{width:min(88vw,1100px);aspect-ratio:16/9;background:#fff;position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:transform 1.6s cubic-bezier(.22,1,.36,1),background 1.2s,border-radius 1.2s;overflow:hidden}
+  #headline{font-size:clamp(28px,5.5vw,72px);font-weight:700;text-align:center;padding:0 8%;
+    transition:opacity .6s,transform .6s;line-height:1.15}
+  #sub{font-size:clamp(13px,1.6vw,20px);color:#666;margin-top:18px;text-align:center;padding:0 10%}
+  #source{position:absolute;left:18px;bottom:14px;font-size:12px;color:#999}
+  #counter{position:fixed;right:20px;bottom:16px;color:#888;font-variant-numeric:tabular-nums;font-size:15px}
+  .fade{opacity:0;transform:translateY(14px)}
+</style></head><body>
+<div id="stage"><div id="slide">
+  <div id="headline"></div><div id="sub"></div><div id="source"></div>
+</div></div>
+<div id="counter">1</div>
+<script>
+// 每拍：hash 名、主文案、副文案、来源小字、slide 样式（变形）、计数器值
+const beats = [
+  {id:"office",  h:"The Future of X", s:"An Overview", src:"", style:{}, count:"1"},
+  {id:"bad",     h:"This slide is bad.", s:"", src:"", style:{outline:"3px solid #2b6cff",outlineOffset:"-3px"}, count:"2"},
+  {id:"curve",   h:"It bends.", s:"线性直觉在这里失效", src:"数据来源 · 日期", style:{transform:"scale(1.15) rotate(-1deg)"}, count:"3"},
+  {id:"tower",   h:"尺度就是论点", s:"同一对象，连续变形", src:"", style:{transform:"scale(.55) translateY(-30%)",background:"#0b1020",color:"#fff"}, count:"1,024"},
+  {id:"anchor",  h:"That is an anchor.", s:"直觉把明天锚定在今天", src:"", style:{transform:"scale(1)",background:"#fff",color:"#111",borderRadius:"0 0 60% 60%"}, count:"1,048,576"},
+  {id:"letgo",   h:"Let go.", s:"", src:"", style:{borderRadius:"0"}, count:"∞"},
+  {id:"end",     h:"Any questions?", s:"I have one. What do you want?", src:"", style:{}, count:"1"},
+];
+let i = Math.max(0, beats.findIndex(b => b.id === location.hash.slice(1)));
+const $ = id => document.getElementById(id);
+function render(){
+  const b = beats[i], slide = $("slide");
+  $("headline").classList.add("fade");
+  setTimeout(() => {
+    $("headline").textContent = b.h; $("sub").textContent = b.s || "";
+    $("source").textContent = b.src || ""; $("counter").textContent = b.count || "";
+    slide.style.cssText = ""; Object.assign(slide.style, b.style || {});
+    $("headline").classList.remove("fade");
+  }, 260);
+  history.replaceState(null, "", "#" + b.id);
+}
+function next(){ if (i < beats.length - 1) { i++; render(); } }
+$("stage").addEventListener("click", next);
+addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === " ") next(); });
+render();
+</script></body></html>
