@@ -44,3 +44,18 @@ python3 -B "$helper" clean --root "$root" --archive "$archive" --receipt "$recei
 技能在目标内时，使用它的绝对路径，从父目录启动最后一步。后续检查也从外部目录运行。删除前重新核对现场与归档。变化、校验失败、共享工作树或权限问题导致停止时，检查实际剩余内容，保留备份，不用强制递归删除兜底。
 
 最后核实保留项、清理结果或原路径是否消失，给出归档绝对路径、SHA-256、大小、已处理范围、剩余例外和恢复方法。恢复到空目录可用 `tar -xzf "$archive" -C "$empty_dir"`。项目依赖和构建输出按开发文档重建。
+
+## 最小归档与重启交接（RESTART.md）
+
+项目到一定程度需要封存仓储时：先生成重启交接，再打包，包即最小核心。
+
+```sh
+python3 -B "$(dirname "$helper")/restart.py" --root "$root"
+python3 -B "$helper" plan --root "$root"
+python3 -B "$helper" pack --root "$root" --plan "$plan"
+```
+
+- `restart.py` 与 `archive.py` 共用同一份清单，写出项目根 `RESTART.md`：先读文档（SPEC/HANDOFF/README/STATUS/AGENTS）、识别的技术栈与构建/测试命令、保留内容分布、归档时 Git 分支/HEAD/未提交变更、已去除项及重建方式、新 agent 展开顺序。
+- 判定标准：被去除的只能是能由保留文件完整重新生成的（编译产物、依赖、中间缓存）；不能推导、删了影响后期开发或二次制作的，一律保留并在 RESTART.md 说明。`review` 项默认保留，确认可重建才用 `--artifact` 排除。
+- RESTART.md 随包一起归档；后期启动时新 agent 先读它，再按展开顺序恢复基线、接续 spec 未完成块。
+- 交付时报告：压缩包路径、SHA-256、大小、保留/去除计数、RESTART.md 要点。归档按私有备份处理，不上传。
