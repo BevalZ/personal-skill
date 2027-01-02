@@ -1,6 +1,6 @@
 ---
 name: archive-project
-description: 精简归档当前项目或指定工作区，保留源码、开发文档、配置、Git 历史和未提交工作，过滤编译产物、依赖与中间缓存。用于“把项目打包瘦身”“清理构建文件后归档”“打包校验后删除原项目”等请求，支持本技能就在项目内。普通发布构建、删除业务代码或卸载技能不适用。
+description: 精简归档当前项目或指定工作区，保留源码、开发文档、配置、Git 历史和未提交工作，过滤编译产物、依赖与中间缓存；打包校验后归档包放入项目上层目录的 Archive/，并删除原始项目目录。用于“把项目打包瘦身”“清理构建文件后归档”“打包校验后删除原项目”等请求，支持本技能就在项目内。普通发布构建、删除业务代码或卸载技能不适用。
 ---
 
 # 清理并归档项目
@@ -21,17 +21,25 @@ python3 -B "$helper" plan --root "$root"
 
 ## 打包与校验
 
+归档包的默认落点是**项目上层目录的 `Archive/`**（不存在就先创建）：
+
 ```sh
-python3 -B "$helper" pack --root "$root" --plan "$plan"
+archive_dir="$(dirname "$root")/Archive"
+mkdir -p "$archive_dir"
+python3 -B "$helper" pack --root "$root" --plan "$plan" --out-dir "$archive_dir"
 ```
 
-把上次预览的 `plan` 值代入。默认生成带项目根目录的独立 `.tar.gz`，放在项目旁边。可用 `--out-dir` 指定已存在的外部目录。打包只读取项目，自动回读压缩包并逐项比对路径、类型、权限、链接和文件内容。按需用 `verify --root "$root" --archive "$archive"` 再核对。
+把上次预览的 `plan` 值代入，生成带项目根目录的独立 `.tar.gz`。用户另行指定落点时才用其他 `--out-dir`。打包只读取项目，自动回读压缩包并逐项比对路径、类型、权限、链接和文件内容。按需用 `verify --root "$root" --archive "$archive"` 再核对。
 
-归档包含隐藏文件、Git 历史、忽略文件中的本地配置和可能的凭据，按私有备份处理，不上传。符号链接原样保存，外部目标不打包。报告 `links_kept`、`remove_blockers` 和任何恢复依赖。只要求打包时保留完整原目录。
+归档包含隐藏文件、Git 历史、忽略文件中的本地配置和可能的凭据，按私有备份处理，不上传。符号链接原样保存，外部目标不打包。报告 `links_kept`、`remove_blockers` 和任何恢复依赖。
 
-## 按授权处理原目录
+## 删除原始项目目录（默认收尾）
 
-仅使用同一次成功打包返回的 `archive` 和 `receipt`。向用户说明范围。以下动作二选一。只要求清理产物时执行第一条。**明确要求删除整个原项目且路径无歧义**时，先在空的外部临时目录试解压，核对源码、开发文档、未提交工作和项目内的技能，再执行第二条。若“删除”所指不明，保留原项目，先交付已验证的包。
+打包校验通过后，**默认删除原始项目目录**，归档包留在上层 `Archive/` 里作为唯一副本。仅当用户明确说只打包/只预览/保留原目录，或只要求清理产物时，才不删（清理产物用下面的 `clean`）。
+
+删除前必须完成：1) pack 回读校验通过；2) 在空的外部临时目录试解压，核对源码、开发文档、未提交工作和项目内的技能都在；3) 确认归档包已位于 `Archive/` 且路径无歧义。任一步失败就停下保留原目录，报告原因，不用强制递归删除兜底。
+
+仅使用同一次成功打包返回的 `archive` 和 `receipt`。
 
 ```sh
 python3 -B "$helper" clean --root "$root" --archive "$archive" --receipt "$receipt"
@@ -52,10 +60,12 @@ python3 -B "$helper" clean --root "$root" --archive "$archive" --receipt "$recei
 ```sh
 python3 -B "$(dirname "$helper")/restart.py" --root "$root"
 python3 -B "$helper" plan --root "$root"
-python3 -B "$helper" pack --root "$root" --plan "$plan"
+archive_dir="$(dirname "$root")/Archive"; mkdir -p "$archive_dir"
+python3 -B "$helper" pack --root "$root" --plan "$plan" --out-dir "$archive_dir"
+# 试解压核对后，按上一节 remove 删除原始项目目录
 ```
 
 - `restart.py` 与 `archive.py` 共用同一份清单，写出项目根 `RESTART.md`：先读文档（SPEC/HANDOFF/README/STATUS/AGENTS）、识别的技术栈与构建/测试命令、保留内容分布、归档时 Git 分支/HEAD/未提交变更、已去除项及重建方式、新 agent 展开顺序。
 - 判定标准：被去除的只能是能由保留文件完整重新生成的（编译产物、依赖、中间缓存）；不能推导、删了影响后期开发或二次制作的，一律保留并在 RESTART.md 说明。`review` 项默认保留，确认可重建才用 `--artifact` 排除。
 - RESTART.md 随包一起归档；后期启动时新 agent 先读它，再按展开顺序恢复基线、接续 spec 未完成块。
-- 交付时报告：压缩包路径、SHA-256、大小、保留/去除计数、RESTART.md 要点。归档按私有备份处理，不上传。
+- 交付时报告：`Archive/` 下的压缩包路径、SHA-256、大小、保留/去除计数、RESTART.md 要点、原目录已删除的确认。归档按私有备份处理，不上传。
